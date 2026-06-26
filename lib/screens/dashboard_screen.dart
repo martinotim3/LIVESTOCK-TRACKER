@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../db/database_helper.dart';
 import '../models/rabbit.dart';
 import '../models/health_record.dart';
+import '../models/farm_profile.dart';
+import '../services/auth_service.dart';
 import 'add_edit_rabbit_screen.dart';
 import 'add_health_record_screen.dart';
 import 'add_feeding_log_screen.dart';
@@ -48,6 +51,25 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final _db = DatabaseHelper.instance;
+  FarmProfile? _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final profile = await AuthService().loadProfile(user.uid);
+    if (mounted) setState(() => _profile = profile);
+  }
+
+  Future<void> _logout() async {
+    await AuthService().signOut();
+    // AuthGate handles navigation
+  }
 
   void _refresh() => setState(() {});
 
@@ -212,11 +234,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Rabbit Tracker',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _profile?.farmName ?? 'Livestock Tracker',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            if (_profile != null)
+              Text(
+                _profile!.animalType,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+              ),
+          ],
+        ),
         backgroundColor: Colors.green.shade700,
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+            onPressed: _logout,
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () async => _refresh(),
@@ -239,7 +280,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   _StatCard(
                       value: '${rabbits.length}',
-                      label: 'Rabbits',
+                      label: _profile?.animalType ?? 'Animals',
                       icon: Icons.pets,
                       color: Colors.green.shade700),
                   const SizedBox(width: 8),
@@ -415,7 +456,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           size: 72,
                           color: Colors.grey.shade300),
                       const SizedBox(height: 12),
-                      Text('No rabbits yet',
+                      Text('No ${_profile?.animalType.toLowerCase() ?? 'animals'} yet',
                           style: TextStyle(
                               color: Colors.grey.shade500,
                               fontSize: 16)),
@@ -424,7 +465,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onPressed: () => _goAdd(
                             const AddEditRabbitScreen()),
                         icon: const Icon(Icons.add),
-                        label: const Text('Add First Rabbit'),
+                        label: Text('Add First ${_profile?.animalType.split(' ').first ?? 'Animal'}'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor:
                               Colors.green.shade700,
