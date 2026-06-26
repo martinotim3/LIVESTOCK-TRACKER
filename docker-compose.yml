@@ -1,0 +1,27 @@
+services:
+
+  # ── Flutter Web (build + serve) ────────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web-server
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # ── Android APK builder ────────────────────────────────────────────────────
+  # Run: docker compose run --rm android
+  # APK lands in ./build/app/outputs/flutter-apk/ on your host
+  android:
+    build:
+      context: .
+      dockerfile: Dockerfile.android
+    volumes:
+      - ./build:/app/build       # export artifacts to host
+      - gradle-cache:/root/.gradle
+    profiles:
+      - android                  # only runs when explicitly requested
+
+volumes:
+  gradle-cache:

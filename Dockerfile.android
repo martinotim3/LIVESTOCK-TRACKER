@@ -1,0 +1,44 @@
+# Flutter + Android SDK — outputs APK/AAB artifacts via volume mount
+FROM ghcr.io/cirruslabs/flutter:stable
+
+# Install Java + tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-17-jdk \
+    wget \
+    unzip \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Android SDK
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+ENV PATH=${PATH}:${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools:${ANDROID_SDK_ROOT}/build-tools/34.0.0
+
+RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
+    && wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+       -O /tmp/cmdtools.zip \
+    && unzip -q /tmp/cmdtools.zip -d ${ANDROID_SDK_ROOT}/cmdline-tools \
+    && mv ${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools \
+          ${ANDROID_SDK_ROOT}/cmdline-tools/latest \
+    && rm /tmp/cmdtools.zip
+
+# Accept licenses + install SDK components
+RUN yes | sdkmanager --licenses > /dev/null 2>&1 \
+    && sdkmanager \
+       "platforms;android-34" \
+       "build-tools;34.0.0" \
+       "platform-tools"
+
+# Wire Flutter to Android SDK
+RUN flutter config --android-sdk ${ANDROID_SDK_ROOT} \
+    && flutter doctor --android-licenses || true
+
+WORKDIR /app
+
+COPY pubspec.yaml pubspec.lock ./
+RUN flutter pub get
+
+COPY . .
+
+# Default: build release APK. Override CMD for AAB:
+#   docker run ... flutter build appbundle --release
+CMD ["flutter", "build", "apk", "--release"]
