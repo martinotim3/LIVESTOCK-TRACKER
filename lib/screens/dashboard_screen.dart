@@ -6,6 +6,7 @@ import '../models/rabbit.dart';
 import '../models/health_record.dart';
 import '../models/farm_profile.dart';
 import '../services/auth_service.dart';
+import 'auth/login_screen.dart';
 import 'add_edit_rabbit_screen.dart';
 import 'add_health_record_screen.dart';
 import 'add_feeding_log_screen.dart';
@@ -68,7 +69,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _logout() async {
     await AuthService().signOut();
-    // AuthGate handles navigation
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+    }
   }
 
   void _refresh() => setState(() {});
