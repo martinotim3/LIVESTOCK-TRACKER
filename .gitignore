@@ -45,4 +45,4 @@ app.*.map.json
 /android/app/release
 
 # Hive database dumps (dev tools only)
-/hive-dump/
+hive-dump/
