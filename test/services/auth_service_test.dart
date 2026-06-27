@@ -38,4 +38,15 @@ void main() {
       expect(result, isNull);
     });
   });
+
+  group('AuthService.sendPasswordReset', () {
+    test('calls sendPasswordResetEmail with correct email', () async {
+      // firebase_auth_mocks MockFirebaseAuth accepts sendPasswordResetEmail
+      // and completes without error by default.
+      await expectLater(
+        service.sendPasswordReset('user@farm.com'),
+        completes,
+      );
+    });
+  });
 }

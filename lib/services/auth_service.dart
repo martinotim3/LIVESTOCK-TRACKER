@@ -18,6 +18,9 @@ class AuthService {
 
   Future<void> signOut() => _auth.signOut();
 
+  Future<void> sendPasswordReset(String email) =>
+      _auth.sendPasswordResetEmail(email: email);
+
   Future<FarmProfile?> loadProfile(String uid) async {
     final doc = await _db.collection('farms').doc(uid).get();
     if (!doc.exists || doc.data() == null) return null;
