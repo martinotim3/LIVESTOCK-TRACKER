@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../models/farm_profile.dart';
 import '../../services/auth_service.dart';
 import 'onboarding_screen.dart';
 
@@ -39,8 +40,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _loading = true);
     try {
       final cred = await AuthService().register(email, password);
+      // Save partial profile so AuthGate can pass farmName to OnboardingScreen
+      // on relaunch. animalType is completed during onboarding.
+      await AuthService().saveProfile(FarmProfile(
+        uid: cred.user!.uid,
+        farmName: farmName,
+        animalType: '',
+        createdAt: DateTime.now(),
+      ));
       if (!mounted) return;
-      Navigator.pushReplacement(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
           builder: (_) => OnboardingScreen(
@@ -48,6 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             farmName: farmName,
           ),
         ),
+        (_) => false,
       );
     } on FirebaseAuthException catch (e) {
       if (mounted) {
