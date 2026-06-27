@@ -8,17 +8,39 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   DatabaseHelper._init();
 
-  static const _rabbitsBox = 'rabbits';
-  static const _recordsBox = 'health_records';
-  static const _feedingBox = 'feeding_logs';
-  static const _weightBox = 'weight_records';
+  static String? _uid;
+  static String? get currentUid => _uid;
+
+  static const _rabbitsKey = 'rabbits';
+  static const _recordsKey = 'health_records';
+  static const _feedingKey = 'feeding_logs';
+  static const _weightKey = 'weight_records';
+
+  String get _rabbitsBox => '${_rabbitsKey}_$_uid';
+  String get _recordsBox => '${_recordsKey}_$_uid';
+  String get _feedingBox => '${_feedingKey}_$_uid';
+  String get _weightBox => '${_weightKey}_$_uid';
 
   static Future<void> init() async {
     await Hive.initFlutter();
-    await Hive.openBox(_rabbitsBox);
-    await Hive.openBox(_recordsBox);
-    await Hive.openBox(_feedingBox);
-    await Hive.openBox(_weightBox);
+  }
+
+  static Future<void> initForUser(String uid) async {
+    if (_uid == uid && Hive.isBoxOpen('${_rabbitsKey}_$uid')) return;
+    _uid = uid;
+    await Hive.openBox('${_rabbitsKey}_$uid');
+    await Hive.openBox('${_recordsKey}_$uid');
+    await Hive.openBox('${_feedingKey}_$uid');
+    await Hive.openBox('${_weightKey}_$uid');
+  }
+
+  static Future<void> closeUserBoxes() async {
+    if (_uid == null) return;
+    for (final key in [_rabbitsKey, _recordsKey, _feedingKey, _weightKey]) {
+      final name = '${key}_$_uid';
+      if (Hive.isBoxOpen(name)) await Hive.box(name).close();
+    }
+    _uid = null;
   }
 
   Box get _rabbits => Hive.box(_rabbitsBox);
@@ -32,9 +54,15 @@ class DatabaseHelper {
 
   Future<void> deleteRabbit(String id) async {
     await _rabbits.delete(id);
-    for (final k in _boxKeysFor(_records, id)) await _records.delete(k);
-    for (final k in _boxKeysFor(_feeding, id)) await _feeding.delete(k);
-    for (final k in _boxKeysFor(_weight, id)) await _weight.delete(k);
+    for (final k in _boxKeysFor(_records, id)) {
+      await _records.delete(k);
+    }
+    for (final k in _boxKeysFor(_feeding, id)) {
+      await _feeding.delete(k);
+    }
+    for (final k in _boxKeysFor(_weight, id)) {
+      await _weight.delete(k);
+    }
   }
 
   List<Rabbit> getAllRabbits() => _rabbits.values
