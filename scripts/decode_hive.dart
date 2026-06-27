@@ -26,6 +26,7 @@ void main(List<String> args) async {
 
   const boxes = ['rabbits', 'health_records', 'feeding_logs', 'weight_records'];
   final output = <String, dynamic>{};
+  var hadError = false;
 
   for (final name in boxes) {
     final boxName = '${name}_$uid';
@@ -36,14 +37,21 @@ void main(List<String> args) async {
     }
     try {
       final box = await Hive.openBox<dynamic>(boxName);
-      final rows = box.values
-          .map((v) => Map<String, dynamic>.from(v as Map))
-          .toList();
+      final rows = <Map<String, dynamic>>[];
+      for (final v in box.values) {
+        try {
+          rows.add(Map<String, dynamic>.from(v as Map));
+        } catch (_) {
+          rows.add({'_decodeError': true, 'raw': v.toString()});
+        }
+      }
       output[name] = rows;
       print('[$boxName] ${rows.length} record(s)');
       await box.close();
     } catch (e) {
-      stderr.writeln('[$boxName] ERROR reading box: $e');
+      stderr.writeln('[$boxName] ERROR opening box: $e');
+      output[name] = {'_error': e.toString()};
+      hadError = true;
     }
   }
 
@@ -54,4 +62,6 @@ void main(List<String> args) async {
 
   print('');
   print('Snapshot written to: ${jsonFile.path}');
+
+  if (hadError) exit(1);
 }
